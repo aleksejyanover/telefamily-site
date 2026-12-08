@@ -893,3 +893,15 @@ a.ad-card, a.ad-card:visited { text-decoration: none; color: inherit; }   /* к�
 .intro-btn.primary { background: linear-gradient(135deg, #5b8cff, #22d3ee); color: #fff; box-shadow: 0 8px 26px rgba(91,140,255,.35); }
 .intro-btn.ghost { background: #1a2336; color: #e9eef8; border: 1px solid #2a3654; }
 
+/* ===== Новый год ===== */
+.ny-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ny-snow i { position: absolute; top: -24px; left: var(--l); color: #fff; font-style: normal; font-size: var(--s); opacity: var(--o, .7); filter: drop-shadow(0 0 4px rgba(255,255,255,.6)); animation: nySnow var(--d) linear infinite; animation-delay: var(--dl); will-change: transform; }
+@keyframes nySnow {
+  0% { transform: translate3d(0, -5vh, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--sw, 24px), 55vh, 0) rotate(180deg); }
+  100% { transform: translate3d(calc(var(--sw, 24px) * -1), 112vh, 0) rotate(360deg); }
+}
+.ny-hello { text-align: center; color: var(--muted); font-size: 14px; margin: -8px 0 18px; }
+.ny-hello b { background: linear-gradient(90deg, #ff8d93, #ffd479, #7ee2a8, #8fb4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-reduced-motion: reduce) { .ny-snow { display: none; } }
+
