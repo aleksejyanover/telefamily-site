@@ -71,10 +71,25 @@ function ago(ts) {
 const initials = name => (String(name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('') || '?').toUpperCase();
 
 /* -------------------------------------------------------------- утилиты UI */
+/* 🧑‍💻 ошибки — всегда человеческим языком: игроки не должны видеть
+ * «Failed to fetch», «Unexpected token» и прочий технотекст */
+function humanErr(t) {
+  const s = String(t == null ? '' : t);
+  if (/failed to fetch|networkerror|network request failed|load failed|err_internet|err_connection|econnrefused|enotfound|etimedout|fetch failed/i.test(s)) return 'Нет связи с сервером — попробуй чуть позже';
+  if (/abort|timed out|timeout|aborted/i.test(s)) return 'Сервер слишком долго молчал — попробуй ещё раз';
+  if (/^Ошибка 401$/.test(s)) return 'Сессия закончилась — войди заново';
+  if (/^Ошибка 403$/.test(s)) return 'Нет доступа к этому действию';
+  if (/^Ошибка 404$/.test(s)) return 'Не найдено — возможно, уже удалено';
+  if (/^Ошибка 429$/.test(s)) return 'Слишком часто — подожди пару секунд';
+  if (/^Ошибка 5\d\d$/.test(s)) return 'Сервер сейчас не отвечает — попробуй через минуту';
+  if (/^Ошибка \d+$/.test(s)) return 'Сервер ответил ошибкой — попробуй ещё раз';
+  if (/unexpected token|syntaxerror|cannot read propert|undefined is not|is not a function|invalid|boundary|mime|json/i.test(s)) return 'Что-то пошло не так — обнови страницу и попробуй снова';
+  return s;
+}
 function toast(text, err) {
   const el = document.createElement('div');
   el.className = 'toast' + (err ? ' err' : '');
-  el.textContent = text;
+  el.textContent = err ? humanErr(text) : text;
   $('toasts').appendChild(el);
   setTimeout(() => { el.style.opacity = '0'; el.style.transition = '.4s'; setTimeout(() => el.remove(), 400); }, 2600);
 }
@@ -2391,20 +2406,21 @@ function msgHTML(m, gap, last, chatLast) {
   if (m.deleted) inner += `<div class="msg-text">🗑 Сообщение удалено</div>`;
   else {
     if (reply) inner += `<div class="reply-quote" data-goto="${reply.id}"><b>${esc(reply.authorName)}</b>${esc((reply.text || ({ image: 'Фото', video: 'Видео', voice: 'Голосовое', videonote: 'Кружок', file: 'Файл', call: '📞 Звонок' }[reply.type] || '')).slice(0, 80))}</div>`;
-    if (m.type === 'image') inner += `<div class="msg-media" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt=""></div>`;
+    if (m.sticker) inner += `<div class="msg-sticker">${esc(m.sticker)}</div>`;
+    else if (m.type === 'image') inner += `<div class="msg-media" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt=""></div>`;
     else if (m.type === 'video') inner += `<div class="msg-media" data-viewvideo="${esc(m.url)}"><video src="${esc(m.url)}" controls preload="metadata"></video></div>`;
     else if (m.type === 'videonote') inner += `<div class="videonote" data-viewvideo="${esc(m.url)}"><video src="${esc(m.url)}" muted playsinline preload="metadata"></video><div class="note-play">▶</div></div>`;
     else if (m.type === 'voice') inner += voiceHTML(m);
     else if (m.type === 'file') inner += `<a class="file-chip" href="${esc(m.url)}" download="${esc(m.fileName || 'file')}"><span class="file-ico">📄</span><span><span class="file-name">${esc(m.fileName || 'Файл')}</span><br><span class="file-size">${fmtSize(m.fileSize)}</span></span></a>`;
     else if (m.type === 'call') inner += `<div class="msg-call">📞 ${esc(m.text || 'Звонок')}</div>`;
     else if (m.type === 'fun') inner += `<div class="msg-fun">${funLabel(m.text)}</div>`;
-    if (m.text && m.type !== 'fun') inner += `<div class="msg-text">${linkify(m.text)}</div>`;
+    if (m.text && m.type !== 'fun' && !m.sticker) inner += `<div class="msg-text">${linkify(m.text)}</div>`;
   }
   const reactions = Object.entries(m.reactions || {}).map(([e, arr]) =>
     `<button class="reaction" data-react="${esc(e)}">${esc(e)} ${arr.length}</button>`).join('');
   return `<div class="msg ${mine ? 'out' : 'in'} ${gap ? 'gap' : ''} ${last ? 'last' : ''} ${m.deleted ? 'deleted' : ''}" data-id="${m.id}" data-ts="${m.createdAt}">
     ${!mine ? (gap ? `<span data-profile="${esc(m.userId)}" class="ava-tap">${avatarEl(m.authorAvatar, m.authorName, 'avatar sm')}</span>` : '<span style="width:30px;flex:none"></span>') : ''}
-    <div class="bubble">
+    <div class="bubble${m.sticker ? ' is-sticker' : ''}${m.effect ? ' has-fx' : ''}">
       <div class="msg-tools">
         <button data-act="reply" title="Ответить">↩</button>
         ${!m.deleted && m.type !== 'call' ? '<button data-act="fwd" title="Переслать">↪️</button>' : ''}
@@ -2418,7 +2434,7 @@ function msgHTML(m, gap, last, chatLast) {
       ${showAuthor ? `<div class="msg-author" style="color:${tgColor(m.userId)}" data-profile="${esc(m.userId)}">${esc(m.authorName)} ${m.authorPremium ? '<span class="plus-star">★</span>' : ''}</div>` : ''}
       ${inner}
       ${reactions ? `<div class="reactions">${reactions}</div>` : ''}
-      <div class="msg-meta">${m.edited ? '<span class="edited">изменено</span>' : ''}<span>${fmtTime(m.createdAt)}</span>
+      <div class="msg-meta">${m.effect ? `<span class="fx-mark" title="Супер-сообщение">${fxEmoji(m.effect)}</span>` : ''}${m.edited ? '<span class="edited">изменено</span>' : ''}<span>${fmtTime(m.createdAt)}</span>
       ${m.commentsCount ? `<button class="cm-badge" data-act="comments" title="Открыть комментарии">💬 ${m.commentsCount}</button>` : ''}
       ${mine ? `<span class="ticks">${m.pending ? '⏳' : (m.readBy && m.readBy.length ? '✓✓' : '✓')}</span>` : ''}</div>
       ${chatLast && mine && !m.pending && m.readBy && m.readBy.length
@@ -2442,6 +2458,7 @@ function voiceHTML(m) {
 function appendMsg(m, scroll) {
   if (state.msgs.find(x => x.id === m.id)) return replaceMsg(m);
   if (m.type === 'fun') funBurst(funEmoji(m.text));   /* 🎉 сюрприз прилетел */
+  if (m.effect && !m.pending) playEffect(m.effect);   /* 🎉 супер-сообщение пришло */
   const prev = state.msgs[state.msgs.length - 1];
   state.msgs.push(m);
   const box = $('messages');
@@ -2458,6 +2475,7 @@ function appendMsg(m, scroll) {
 function replaceMsg(m) {
   const i = state.msgs.findIndex(x => x.id === m.id);
   if (i < 0) return;
+  const old = state.msgs[i];
   state.msgs[i] = m;
   const el = document.querySelector(`.msg[data-id="${m.id}"]`);
   if (!el) return;
@@ -2465,6 +2483,21 @@ function replaceMsg(m) {
   const gap = !prevEl || !prevEl.classList.contains('msg') ||
     prevEl.querySelector('.msg-author') !== null || (m.createdAt - Number(prevEl.dataset.ts || 0) > 5 * 60000);
   el.outerHTML = msgHTML(m, el.classList.contains('gap'), el.classList.contains('last'));
+  /* 💥 чужая новая реакция — гигантский залп в точке сообщения; своя — «прыжок» чипа */
+  try {
+    const or = (old && old.reactions) || {}, nr = m.reactions || {};
+    const fresh = Object.keys(nr).filter(k => {
+      const was = (or[k] || []).length, now = (nr[k] || []).length;
+      return now > was;
+    });
+    if (fresh.length) {
+      const mineNew = fresh.filter(k => (nr[k] || []).indexOf(state.me.id) >= 0);
+      const foreign = fresh.filter(k => mineNew.indexOf(k) < 0);
+      const nel = document.querySelector(`.msg[data-id="${m.id}"]`);
+      if (nel) mineNew.forEach(k => { const c = nel.querySelector(`.reaction[data-react="${k}"]`); if (c) c.classList.add('pop'); });
+      if (foreign.length && !state.msgs[i].pending) giantReact(m.id, foreign[0]);
+    }
+  } catch (e) {}
 }
 function scrollBottom(force) {
   const box = $('messages');
@@ -2545,6 +2578,7 @@ function localMsg(chatId, payload) {
     url: payload.url || null, fileName: payload.fileName || null, fileSize: payload.fileSize || 0,
     duration: payload.duration || 0, replyTo: payload.replyTo || null,
     createdAt: Date.now(), edited: false, deleted: false, reactions: {},
+    effect: payload.effect || null, sticker: payload.sticker || null,
     authorName: state.me.name, authorAvatar: state.me.avatar, authorPremium: !!state.me.premium,
     readBy: [], commentsCount: 0, pending: true,
   };
@@ -2619,13 +2653,17 @@ async function sendMessage(payload) {
     }
   }
 }
-function sendText() {
+function sendText(effectK) {
+  if (effectK && typeof effectK === 'string') pendingEffect = effectK;   /* выбор эффекта из панели */
   const text = $('input').value.trim();
-  if (!text) return;
+  if (!text) {
+    if (pendingEffect) { updateSendGlow(); toast('✨ Эффект «' + (SUPER_EFFECTS.find(x => x[0] === pendingEffect) || [, '', ''])[2] + '» применится к следующему сообщению'); }
+    return;
+  }
   /* секретная команда 🎬 клипов */
   if (/^\/(clip|clips|клип|клипы)$/i.test(text)) {
     $('input').value = ''; autoGrow();
-    if (clipsUnlocked()) openClips(); else toast('🔒 Секретная команда… Говорят, кто-то 5 раз тапал логотип', true);
+    if (clipsUnlocked()) openClips(); else toast('🔒 Неизвестная команда', true);
     return;
   }
   /* 👑 пасхалка: кто автор? /автор  /author  /создатель  /creator */
@@ -2652,6 +2690,7 @@ function sendText() {
   }
   const payload = { type: 'text', text };
   if (state.replyTo) payload.replyTo = state.replyTo;
+  if (pendingEffect) { payload.effect = pendingEffect; pendingEffect = null; updateSendGlow(); playEffect(payload.effect); }
   $('input').value = ''; autoGrow(); cancelReply(); saveDraft();
   wsSend({ t: 'typing', chatId: state.current, on: false });
   sendMessage(payload);
@@ -2689,7 +2728,29 @@ $('input').addEventListener('input', () => {
 $('input').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); sendText(); }
 });
-$('btnSend').addEventListener('click', sendText);
+/* ✨ супер-сообщения: долгое нажатие на ➤ (0.4с) открывает панель эффектов;
+   обычный клик — обычная отправка (защитный слушатель ставим ПЕРЕД отправкой) */
+let pendingEffect = null, superHoldT = null, superArmed = false;
+$('btnSend').addEventListener('pointerdown', () => {
+  clearTimeout(superHoldT);
+  superHoldT = setTimeout(() => {
+    superArmed = true;
+    buildSuperBar();
+    $('superBar').hidden = false;
+    $('stickerBar').hidden = true;
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+  }, 420);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('btnSend').addEventListener(ev, () => clearTimeout(superHoldT)));
+$('btnSend').addEventListener('click', ev => {          /* «зажат» — гасим обычную отправку ДО основного слушателя */
+  if (superArmed) { superArmed = false; ev.stopImmediatePropagation(); ev.preventDefault(); }
+}, true);
+$('btnSend').addEventListener('click', () => sendText());
+/* панели закрываются тапом мимо */
+document.addEventListener('click', ev => {
+  if (!ev.target.closest('#superBar') && !ev.target.closest('#btnSend')) { const b = $('superBar'); if (b && !b.hidden) b.hidden = true; }
+  if (!ev.target.closest('#stickerBar') && !ev.target.closest('#btnSticker')) { const b = $('stickerBar'); if (b && !b.hidden) b.hidden = true; }
+});
 
 $('btnAttach').addEventListener('click', () => {
   const box = openModal(`<h3>Прикрепить</h3>
@@ -2912,7 +2973,11 @@ document.addEventListener('loadedmetadata', e => {
 
 const REACTIONS = ['❤️', '👍', '🔥', '😂', '😮', '😢'];
 async function addReaction(id, emoji) {
-  try { const d = await api('POST', `/api/messages/${id}/react`, { emoji }); replaceMsg(d.msg); } catch (e) { toast(e.message, true); }
+  try {
+    const d = await api('POST', `/api/messages/${id}/react`, { emoji });
+    replaceMsg(d.msg);
+    giantReact(id, emoji);   /* 💥 залп гигантских смайликов из точки сообщения */
+  } catch (e) { toast(e.message, true); }
 }
 /* ➡️ пересылка: выбираем чат(ы) */
 function forwardModal(id) {
@@ -3638,7 +3703,6 @@ function helpModal() {
       <div>🔒 <b>Закрытый чат</b> — владелец задаёт пароль в профиле и ставит замок в ⓘ чата; при открытии спросит только у тебя, к тебе все заходят свободно</div>
       <div>💳 <b>Тарифы</b> — меню ☰ → Тарифы и подписка: на «Бесплатном», «Старте» и «Плюсе» есть реклама — её можно снять на день за 50 ₽ там же («День без рекламы»); «Семья» и «Про» — без рекламы и с большими лимитами (до 5 ГБ и 500 человек)</div>
       <div>🤖 <b>Боты</b> — свой бот: найди в поиске @botfactory и напиши «Хочу создать бота»</div>
-      <div>🤫 <b>Секрет</b> — говорят, если 5 раз тапнуть логотип в шапке…</div>
     </div>
     <div class="modal-actions"><button class="btn primary" id="hOk">Понятно</button></div>`);
   $('hOk').onclick = closeModal;
@@ -3884,7 +3948,7 @@ function safePress(n) {
 }
 
 async function openClips() {
-  if (!clipsUnlocked()) { toast('🔒 Это секретный раздел — найди сейф', true); return; }
+  if (!clipsUnlocked()) { toast('🔒 Раздел закрыт', true); return; }
   let list;
   try { list = (await api('GET', '/api/clips')).clips; } catch (e) { toast(e.message, true); return; }
   if (!list || !list.length) { toast('Клипов пока нет 🙈', true); return; }

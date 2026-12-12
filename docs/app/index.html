@@ -173,6 +173,13 @@
 
       <div id="adBar" class="ad-bar" hidden></div>
 
+      <!-- 💡 умный помощник: контекстные быстрые ответы -->
+      <div id="quickBar" class="quick-bar" hidden></div>
+      <!-- 🎈 выбор стикеров -->
+      <div id="stickerBar" class="sticker-bar" hidden></div>
+      <!-- ✨ супер-сообщения: эффекты (долгое нажатие на ➤) -->
+      <div id="superBar" class="super-bar" hidden></div>
+
       <footer class="composer" id="composer">
         <button class="icon-btn" id="btnAttach" title="Прикрепить">
           <svg viewBox="0 0 24 24"><path d="M21.4 11.05 12.25 20.2a5.5 5.5 0 0 1-7.78-7.78l9.19-9.19a3.67 3.67 0 0 1 5.19 5.19l-9.2 9.19a1.83 1.83 0 0 1-2.59-2.6l8.49-8.48"/></svg>
@@ -183,9 +190,11 @@
 
         <div class="input-wrap">
           <textarea id="input" rows="1" placeholder="Сообщение"></textarea>
+          <button class="icon-btn emoji-btn mood-btn" id="moodBtn" title="Умная подсказка — тапни, чтобы добавить" hidden>🙂</button>
           <button class="icon-btn emoji-btn" id="btnEmoji" title="Эмодзи">😊</button>
         </div>
 
+        <button class="icon-btn" id="btnSticker" title="Стикеры">🎈</button>
         <button class="icon-btn" id="btnCam" title="Видеосообщение (кружок)">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
         </button>
