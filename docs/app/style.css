@@ -911,3 +911,191 @@ a.ad-card, a.ad-card:visited { text-decoration: none; color: inherit; }   /* к�
   .ny-snow i:nth-child(10) { top: 83%; }
 }
 
+
+/* ================= ✨ живые эффекты · 🎈 стикеры · 💡 умный помощник ================= */
+
+/* — 🌈 аврора: живой фон на входе, в сайдбаре и пустом экране — */
+.auth-bg { transform: translate3d(var(--px, 0), var(--py, 0), 0); transition: transform .45s ease-out; overflow: hidden; }
+.auth-bg::after {
+  content: ''; position: absolute; inset: -15%;
+  background:
+    radial-gradient(38% 44% at 30% 35%, rgba(167, 139, 250, .30), transparent 65%),
+    radial-gradient(34% 40% at 75% 60%, rgba(255, 125, 180, .24), transparent 65%),
+    radial-gradient(30% 36% at 55% 20%, rgba(80, 220, 200, .20), transparent 65%);
+  filter: blur(30px);
+  animation: auroraMove 15s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes auroraMove {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to { transform: translate3d(4%, 3%, 0) scale(1.08); }
+}
+.sidebar { position: relative; overflow: hidden; }
+.sidebar::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 55% at 50% -12%, rgba(124, 148, 255, .17), transparent 62%),
+    radial-gradient(90% 45% at 105% 112%, rgba(255, 128, 190, .13), transparent 62%);
+  animation: auroraMove 13s ease-in-out infinite alternate;
+}
+.sidebar > * { position: relative; z-index: 1; }
+.empty { position: relative; overflow: hidden; }
+.empty::before {
+  content: ''; position: absolute; inset: -10%; pointer-events: none;
+  background:
+    radial-gradient(40% 40% at 25% 30%, rgba(124, 148, 255, .16), transparent 65%),
+    radial-gradient(36% 36% at 75% 65%, rgba(255, 128, 190, .13), transparent 65%),
+    radial-gradient(30% 30% at 55% 15%, rgba(80, 220, 200, .11), transparent 65%);
+  filter: blur(24px);
+  animation: auroraMove 17s ease-in-out infinite alternate;
+}
+.empty > * { position: relative; }
+
+/* — 💡 быстрые ответы над полем ввода — */
+.quick-bar { display: flex; gap: 7px; padding: 7px 10px 3px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.quick-bar::-webkit-scrollbar { display: none; }
+.quick-chip {
+  flex: none; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+  border-radius: 999px; padding: 7px 13px; font-size: 13.5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+  transition: transform .15s, background .15s;
+  animation: chipIn .32s ease backwards;
+}
+.quick-chip:nth-child(2) { animation-delay: .05s; }
+.quick-chip:nth-child(3) { animation-delay: .1s; }
+.quick-chip:nth-child(4) { animation-delay: .15s; }
+.quick-chip:hover { background: var(--panel2); transform: translateY(-2px); }
+.quick-chip:active { transform: scale(.93); }
+@keyframes chipIn { from { opacity: 0; transform: translateY(9px) scale(.9); } }
+
+/* — 🎈 панель стикеров — */
+.sticker-bar, .super-bar { flex: none; padding: 8px 10px; background: var(--panel); border-top: 1px solid var(--line); }
+.bar-tip { font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.st-item {
+  font-size: 26px; padding: 8px 0; text-align: center;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 12px;
+  transition: transform .15s; animation: chipIn .3s ease backwards;
+}
+.st-item:hover { transform: scale(1.09) rotate(-4deg); }
+.st-item:active { transform: scale(.88); }
+
+/* — ✨ панель супер-эффектов — */
+.bar-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.bar-row::-webkit-scrollbar { display: none; }
+.super-item {
+  flex: none; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 9px 4px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel2);
+  transition: transform .15s, box-shadow .15s; animation: chipIn .3s ease backwards;
+}
+.super-item:nth-child(2) { animation-delay: .04s; }
+.super-item:nth-child(3) { animation-delay: .08s; }
+.super-item:nth-child(4) { animation-delay: .12s; }
+.super-item:nth-child(5) { animation-delay: .16s; }
+.super-item:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0, 0, 0, .3); }
+.super-item:active { transform: scale(.92); }
+.si-emoji { font-size: 26px; }
+.si-name { font-size: 11px; color: var(--muted); }
+
+/* — ➤ кнопка отправки «заряжена» эффектом — */
+.send-btn.armed {
+  background: linear-gradient(135deg, #ff5fa2, #ffb340, #7a5cff);
+  background-size: 220% 220%;
+  animation: armedGlow 1.5s ease infinite;
+  box-shadow: 0 0 16px rgba(255, 95, 162, .55);
+}
+.send-btn.armed svg { fill: #fff; stroke: #fff; }
+@keyframes armedGlow {
+  0%, 100% { background-position: 0% 50%; box-shadow: 0 0 9px rgba(255, 95, 162, .45); }
+  50% { background-position: 100% 50%; box-shadow: 0 0 22px rgba(122, 92, 255, .7); }
+}
+
+/* — 🎭 умная подсказка настроения рядом с эмодзи — */
+.mood-btn { right: 34px; animation: moodPop .32s cubic-bezier(.2, .9, .3, 1.6); }
+@keyframes moodPop { from { transform: scale(0); } }
+
+/* — 🎈 крупный стикер вместо пузыря — */
+.msg-sticker { font-size: 72px; line-height: 1.05; padding: 2px 4px; user-select: none; animation: stickerPop .45s cubic-bezier(.2, .9, .3, 1.5); }
+@keyframes stickerPop { 0% { transform: scale(.3) rotate(-12deg); opacity: 0; } 60% { transform: scale(1.12) rotate(3deg); opacity: 1; } }
+.bubble.is-sticker { background: transparent !important; border-color: transparent !important; box-shadow: none !important; padding: 2px 4px !important; }
+
+/* — ✨ супер-сообщение: живая радужная рамка + метка в подвале — */
+.bubble.has-fx { position: relative; animation: fxPulse 2.2s ease-in-out infinite; }
+.bubble.has-fx::before {
+  content: ''; position: absolute; inset: -2px; border-radius: inherit; padding: 2px;
+  background: linear-gradient(115deg, #ff5fa2, #ffb340, #7a5cff, #58e0c8, #ff5fa2);
+  background-size: 320% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: fxSlide 2.6s linear infinite;
+  pointer-events: none;
+}
+@keyframes fxSlide { from { background-position: 0% 0; } to { background-position: 320% 0; } }
+@keyframes fxPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 150, 90, 0); } 50% { box-shadow: 0 0 16px 2px rgba(255, 150, 90, .4); } }
+.fx-mark { font-size: 13px; margin-right: 3px; animation: moodPop .4s; }
+
+/* — 🎉 полноэкранный эффект — */
+.fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 420; overflow: hidden; }
+.fx-p {
+  position: absolute; top: 0; left: var(--x, 50vw);
+  font-size: var(--sz, 24px); opacity: 0; will-change: transform, opacity;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .28));
+}
+.fx-confetti .fx-p { animation: fxFall var(--d, 3s) var(--dl, 0s) linear forwards; }
+@keyframes fxFall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0); opacity: 0; }
+  8% { opacity: 1; }
+  100% { transform: translate3d(34px, 112vh, 0) rotate(var(--r, 180deg)); opacity: .9; }
+}
+.fx-snow .fx-p { animation: fxSnow var(--d, 5s) var(--dl, 0s) linear forwards; }
+@keyframes fxSnow {
+  0% { transform: translate3d(0, -8vh, 0); opacity: 0; }
+  10% { opacity: .95; }
+  100% { transform: translate3d(48px, 112vh, 0) rotate(var(--r, 90deg)); opacity: .8; }
+}
+.fx-hearts .fx-p, .fx-fire .fx-p { top: auto; bottom: -6vh; animation: fxRise var(--d, 3s) var(--dl, 0s) ease-out forwards; }
+@keyframes fxRise {
+  0% { transform: translate3d(0, 0, 0) scale(.5); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate3d(26px, -118vh, 0) scale(1.15); opacity: .95; }
+}
+.fx-stars .fx-p { left: 50%; top: 50%; animation: fxBurst var(--d, 1.5s) var(--dl, 0s) ease-out forwards; }
+@keyframes fxBurst {
+  0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--tx, 100px)), calc(-50% + var(--ty, -100px))) scale(1.25) rotate(var(--r, 90deg)); opacity: 0; }
+}
+
+/* — 💥 гигантские реакции — */
+.giant-react {
+  position: fixed; font-size: 46px; pointer-events: none; z-index: 410;
+  animation: giantUp var(--d, 1.2s) var(--dl, 0s) ease-out forwards;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .3));
+}
+@keyframes giantUp {
+  0% { transform: translate(0, 0) scale(.4) rotate(-8deg); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(var(--tx, 0), -170px) scale(1.7) rotate(10deg); opacity: 0; }
+}
+.reaction.pop { animation: reactPop .5s cubic-bezier(.2, .9, .3, 1.6); }
+@keyframes reactPop { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 70% { transform: scale(.92); } 100% { transform: scale(1); } }
+
+/* — 🟢 живой статус «в сети» и дышащий профиль — */
+.up-status.on { display: inline-flex; align-items: center; gap: 6px; }
+.up-status.on::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%; background: #37d67a;
+  animation: dotPulse 1.7s ease-in-out infinite;
+}
+@keyframes dotPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(55, 214, 122, .5); } 70% { box-shadow: 0 0 0 7px rgba(55, 214, 122, 0); } }
+div.avatar.big { animation: avaBreathe 3.8s ease-in-out infinite; }
+@keyframes avaBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+
+/* — 🧘 спокойный режим: праздник остаётся, движение — нет — */
+@media (prefers-reduced-motion: reduce) {
+  .auth-bg::after, .sidebar::before, .empty::before,
+  .bubble.has-fx, .bubble.has-fx::before,
+  div.avatar.big, .up-status.on::before { animation: none !important; }
+}

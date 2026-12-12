@@ -2395,6 +2395,7 @@ function renderMessages() {
   box.innerHTML = html;
   if (state.keepFromBottom != null) box.scrollTop = box.scrollHeight - state.keepFromBottom;   /* догружали старое — держим место чтения */
   else scrollBottom(true);
+  renderQuick();   /* 💡 подсказки ответов — после каждой перерисовки чата */
 }
 function msgHTML(m, gap, last, chatLast) {
   const mine = m.userId === state.me.id;
@@ -2470,6 +2471,7 @@ function appendMsg(m, scroll) {
     box.querySelectorAll('.msg.last').forEach(el => el.classList.remove('last'));
     box.insertAdjacentHTML('beforeend', msgHTML(m, gap, true));
   } else renderMessages();
+  renderQuick();
   if (scroll) scrollBottom();
 }
 function replaceMsg(m) {
@@ -2718,6 +2720,7 @@ function autoGrow() {
 $('input').addEventListener('input', () => {
   autoGrow();
   saveDraft();   /* черновик не пропадёт при обрыве или закрытии */
+  renderQuick(); renderMood();   /* 💡 помощник живёт вместе с текстом */
   /* «печатает…» — не чаще раза в 2.5с (сервер шлёт рассылку всем участникам) */
   const t = Date.now();
   if (!state.typingSent || t - state.typingSent > 2500) {
@@ -3016,6 +3019,7 @@ async function msgAction(act, id) {
     $('replyName').textContent = m.authorName;
     $('replyText').textContent = m.text || ({ image: 'Фото', video: 'Видео', voice: 'Голосовое', videonote: 'Кружок', file: 'Файл' }[m.type] || '');
     $('replyBar').hidden = false; $('input').focus();
+    renderQuick();
   }
   if (act === 'react') {
     const msgEl = document.querySelector(`.msg[data-id="${id}"]`);
@@ -3114,7 +3118,7 @@ function renderComments(id, comments) {
       ${c.userId === (state.me && state.me.id) || (state.me && state.me.owner) ? `<button class="cm-del" data-cdel="${c.id}" title="Удалить комментарий">🗑</button>` : ''}
     </div>`).join('') : '<div class="cm-empty">Пока нет комментариев — напиши первый</div>';
 }
-function cancelReply() { state.replyTo = null; $('replyBar').hidden = true; }
+function cancelReply() { state.replyTo = null; $('replyBar').hidden = true; renderQuick(); }
 $('btnCancelReply').onclick = cancelReply;
 
 /* -------------------------------------------------------------- голос и кружок */
@@ -4322,3 +4326,191 @@ function attachPartyTaps() {
 }
 /* сохранившуюся вечеринку включаем сразу при старте */
 try { if (localStorage.getItem('tf_party')) partyToggle(true); } catch (e) {}
+
+/* =================✨ СУПЕР-СООБЩЕНИЯ · 🎈 СТИКЕРЫ · 💥 ГИГАНТСКИЕ РЕАКЦИИ · 💡 УМНЫЙ ПОМОЩНИК ================= */
+
+/* ---------- ✨ супер-сообщения: эффекты на весь экран ---------- */
+const SUPER_EFFECTS = [
+  ['confetti', '🎉', 'Конфетти'], ['hearts', '❤️', 'Сердца'], ['fire', '🔥', 'Огонь'],
+  ['snow', '❄️', 'Снег'], ['stars', '⭐', 'Звёзды'],
+];
+function fxEmoji(k) { const f = SUPER_EFFECTS.find(x => x[0] === k); return f ? f[1] : '✨'; }
+function fxName(k) { const f = SUPER_EFFECTS.find(x => x[0] === k); return f ? f[2] : 'Эффект'; }
+function reducedMotion() { try { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+
+function updateSendGlow() {
+  const b = $('btnSend'); if (!b) return;
+  b.classList.toggle('armed', !!pendingEffect);
+  b.title = pendingEffect ? 'Отправить с эффектом «' + fxName(pendingEffect) + '»' : 'Отправить';
+}
+
+const FX_EMOJI = {
+  confetti: ['🎉', '🎊', '✨', '🎈', '🥳'],
+  hearts: ['❤️', '💕', '💖', '💗', '♥️'],
+  fire: ['🔥', '🔥', '✨', '🔥', '💥'],
+  snow: ['❄', '❅', '❆', '❄', '✦'],
+  stars: ['⭐', '🌟', '✨', '💫', '⭐'],
+};
+function playEffect(kind) {
+  if (reducedMotion() || !FX_EMOJI[kind]) return;   /* спокойный режим — только искра на сообщении */
+  const layer = document.createElement('div');
+  layer.className = 'fx-layer fx-' + kind;
+  const set = FX_EMOJI[kind];
+  const N = kind === 'snow' ? 42 : 48;
+  for (let i = 0; i < N; i++) {
+    const s = document.createElement('span');
+    s.className = 'fx-p';
+    s.textContent = set[i % set.length];
+    s.style.setProperty('--x', (kind === 'stars' ? 50 : (Math.random() * 100).toFixed(1)) + 'vw');
+    s.style.setProperty('--d', (kind === 'snow' ? (3.4 + Math.random() * 2.6) : kind === 'stars' ? (1.2 + Math.random() * 0.9) : (2.2 + Math.random() * 2.2)).toFixed(2) + 's');
+    s.style.setProperty('--dl', (Math.random() * 1.1).toFixed(2) + 's');
+    s.style.setProperty('--r', Math.round(Math.random() * 720 - 360) + 'deg');
+    s.style.setProperty('--sz', Math.round(18 + Math.random() * 30) + 'px');
+    if (kind === 'stars') {
+      const a = Math.random() * Math.PI * 2;
+      const R = (0.25 + Math.random() * 0.3) * Math.min(window.innerWidth, window.innerHeight) * 2;
+      s.style.setProperty('--tx', (Math.cos(a) * R).toFixed(0) + 'px');
+      s.style.setProperty('--ty', (Math.sin(a) * R).toFixed(0) + 'px');
+    }
+    layer.appendChild(s);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 5400);
+}
+
+function buildSuperBar() {
+  const bar = $('superBar');
+  if (!bar || bar.dataset.built) return;
+  bar.dataset.built = '1';
+  bar.innerHTML = '<div class="bar-tip">✨ Супер-сообщение — выбери эффект</div><div class="bar-row">' +
+    SUPER_EFFECTS.map(([k, e, t]) => `<button class="super-item" data-fx="${k}"><span class="si-emoji">${e}</span><span class="si-name">${t}</span></button>`).join('') + '</div>';
+  bar.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-fx]'); if (!b) return;
+    const k = b.dataset.fx;
+    bar.hidden = true;
+    if ($('input').value.trim()) sendText(k);
+    else { pendingEffect = k; updateSendGlow(); toast('✨ Эффект «' + fxName(k) + '» применится к следующему сообщению'); }
+  });
+}
+
+/* ---------- 🎈 стикеры: крупные живые эмодзи без «пузыря» ---------- */
+const STICKERS = ['🚀', '🦄', '🐶', '🐱', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐸', '🐵',
+  '💘', '💫', '🌈', '🔥', '❄️', '🎈', '🎁', '🎉', '🥳', '😎', '🤖', '👻'];
+function buildStickerBar() {
+  const bar = $('stickerBar');
+  if (!bar || bar.dataset.built) return;
+  bar.dataset.built = '1';
+  bar.innerHTML = '<div class="bar-tip">🎈 Стикеры — тапни, чтобы отправить</div><div class="st-grid">' +
+    STICKERS.map(s => `<button class="st-item">${s}</button>`).join('') + '</div>';
+  bar.addEventListener('click', ev => {
+    const b = ev.target.closest('.st-item'); if (!b) return;
+    const s = b.textContent;
+    bar.hidden = true;
+    const payload = { type: 'text', text: s, sticker: s };
+    if (state.replyTo) payload.replyTo = state.replyTo;
+    cancelReply();
+    sendMessage(payload);
+  });
+}
+$('btnSticker').addEventListener('click', () => {
+  buildStickerBar();
+  const bar = $('stickerBar');
+  bar.hidden = !bar.hidden;
+  const sb = $('superBar'); if (sb) sb.hidden = true;
+});
+
+/* ---------- 💥 гигантские реакции: залп смайликов из точки сообщения ---------- */
+function giantReact(id, emoji) {
+  if (reducedMotion() || !emoji) return;
+  const el = document.querySelector(`.msg[data-id="${id}"]`);
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < 7; i++) {
+    const s = document.createElement('span');
+    s.className = 'giant-react';
+    s.textContent = emoji;
+    s.style.left = Math.round(r.right - 46 + (Math.random() * 70 - 35)) + 'px';
+    s.style.top = Math.round(r.top + (Math.random() * 24 - 12)) + 'px';
+    s.style.setProperty('--d', (0.9 + Math.random() * 0.8).toFixed(2) + 's');
+    s.style.setProperty('--dl', (i * 0.05).toFixed(2) + 's');
+    s.style.setProperty('--tx', (Math.random() * 90 - 45).toFixed(0) + 'px');
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 2300);
+  }
+}
+
+/* ---------- 💡 умный помощник: контекстные быстрые ответы ---------- */
+function quickReplies() {
+  const msgs = state.msgs || [];
+  let lastIn = null;
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const x = msgs[i];
+    if (!x.deleted && x.userId !== ((state.me || {}).id) && x.type !== 'call') { lastIn = x; break; }
+  }
+  const t = ((lastIn && lastIn.text) || '').toLowerCase();
+  if (!lastIn) return ['Привет! 👋', 'Как дела?', 'Рад видеться!', 'Чем занимаешься?'];
+  if (t.indexOf('?') >= 0) return ['Да 👍', 'Нет 👎', 'Сейчас отвечу', 'Подумаю 🤔'];
+  if (/привет|здравств|хай|добрый (день|вечер|утро)|good (morning|evening)|(^|\s)hi|\bhello\b/.test(t)) return ['Привет! 😊', 'Как дела?', 'Рад видеть тебя!', 'Чем занимаешься?'];
+  if (/спасибо|благодар|\bthanks\b|\bthx\b/.test(t)) return ['Пожалуйста! 😊', 'Рад помочь', 'Обращайся 💪'];
+  if (/пока|до свидан|спокойной ноч|\bbye\b|good night/.test(t)) return ['Пока! 👋', 'До завтра 🌙', 'Спокойной ночи 😴'];
+  if (/как дела|как ты|что нового|чем занят/.test(t)) return ['Отлично! 😄', 'Нормально', 'А у тебя?'];
+  if (/увидимся|до встречи|завтра|назнач/.test(t)) return ['До встречи! 👋', 'Обязательно 🤝', 'Жду 🤗'];
+  return ['Привет! 👋', 'Как дела?', 'Отлично! 😄', 'Супер! 🎉'];
+}
+function renderQuick() {
+  const bar = $('quickBar'); if (!bar) return;
+  const inp = $('input');
+  const show = !!(state.current && !state.replyTo && inp && !inp.value.trim() && document.querySelector('.chat-view:not([hidden])'));
+  if (!show) { bar.hidden = true; return; }
+  const chips = quickReplies().map(q => `<button class="quick-chip">${esc(q)}</button>`).join('');
+  if (bar.dataset.sig !== chips) { bar.innerHTML = chips; bar.dataset.sig = chips; }
+  bar.hidden = false;
+}
+$('quickBar').addEventListener('click', ev => {
+  const b = ev.target.closest('.quick-chip'); if (!b) return;
+  const text = b.textContent.trim();
+  if (!text || !state.current) return;
+  const payload = { type: 'text', text };
+  if (state.replyTo) payload.replyTo = state.replyTo;
+  cancelReply();
+  wsSend({ t: 'typing', chatId: state.current, on: false });
+  sendMessage(payload);
+});
+
+/* ---------- 🎭 авто-эмодзи по настроению текста ---------- */
+const MOODS = [
+  [/(люблю|обожаю|класс|супер|отличн|замечательн|круто|нравится|счастли|поздрав|спасибо|с новым годом|ура|весело)/i, '🥰'],
+  [/(плохо|устал|грустн|обид|больно|скучно|жаль|тяжел|тяжело|проблем|хуже)/i, '🤗'],
+  [/(почему|зачем|как это|что это|можешь|может быть|не знаю|\?)/i, '🤔'],
+];
+function moodOf(t) {
+  if (!t || t.trim().length < 3) return null;
+  for (let i = 0; i < MOODS.length; i++) if (MOODS[i][0].test(t)) return MOODS[i][1];
+  return null;
+}
+function renderMood() {
+  const b = $('moodBtn'); if (!b) return;
+  const inp = $('input');
+  const m = moodOf(inp ? inp.value : '');
+  if (!m) { b.hidden = true; return; }
+  b.textContent = m; b.hidden = false;
+}
+$('moodBtn').addEventListener('click', () => {
+  const inp = $('input'); const e = $('moodBtn').textContent;
+  inp.value = (inp.value.replace(/\s+$/, '') + ' ' + e).trim();
+  autoGrow(); saveDraft(); renderMood(); renderQuick();
+  try { inp.focus(); } catch (err) {}
+});
+
+/* ---------- 🌈 живой фон входа: аврора следует за курсором ---------- */
+try {
+  const abg = document.querySelector('.auth-bg');
+  if (abg && !reducedMotion()) {
+    document.addEventListener('pointermove', ev => {
+      const auth = $('auth');
+      if (!auth || auth.hidden) return;
+      abg.style.setProperty('--px', ((ev.clientX / Math.max(1, window.innerWidth) - 0.5) * 22).toFixed(1) + 'px');
+      abg.style.setProperty('--py', ((ev.clientY / Math.max(1, window.innerHeight) - 0.5) * 16).toFixed(1) + 'px');
+    }, { passive: true });
+  }
+} catch (e) {}
