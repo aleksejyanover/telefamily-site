@@ -4460,7 +4460,10 @@ function quickReplies() {
 function renderQuick() {
   const bar = $('quickBar'); if (!bar) return;
   const inp = $('input');
-  const show = !!(state.current && !state.replyTo && inp && !inp.value.trim() && document.querySelector('.chat-view:not([hidden])'));
+  /* в канале-подписке писать нельзя — чипы ответов там нечего показывать */
+  const c = state.current ? state.chatById[state.current] : null;
+  const canPost = !(c && c.type === 'channel' && !chatMod(c));
+  const show = !!(state.current && canPost && !state.replyTo && inp && !inp.value.trim() && document.querySelector('.chat-view:not([hidden])'));
   if (!show) { bar.hidden = true; return; }
   const chips = quickReplies().map(q => `<button class="quick-chip">${esc(q)}</button>`).join('');
   if (bar.dataset.sig !== chips) { bar.innerHTML = chips; bar.dataset.sig = chips; }
