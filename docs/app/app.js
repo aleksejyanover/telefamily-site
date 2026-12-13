@@ -566,7 +566,7 @@ $('authTabs').addEventListener('click', e => {
   const ghb = $('ghCodeBox'); if (ghb && t.dataset.tab !== 'github') ghb.remove();   /* бокс кода — только на вкладке GitHub */
   $('authError').hidden = true;
 });
-function authFail(msg) { const e = $('authError'); e.textContent = msg; e.hidden = false; }
+function authFail(msg) { const e = $('authError'); e.textContent = humanErr(msg); e.hidden = false; }
 
 async function afterAuth(data) {
   state.token = data.token; state.me = data.user;
