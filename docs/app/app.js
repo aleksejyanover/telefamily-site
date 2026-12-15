@@ -2309,6 +2309,7 @@ async function openChat(id) {
   } catch (e) { if (state.current === id) toast(e.message, true); }
   if (state.current !== id) return;
   try { $('input').value = loadDraft(id); autoGrow(); } catch (e) {}   /* вернуть черновик */
+  renderQuick(); renderMood();   /* 💡 черновик мог смениться — подсказки пересчитываем */
   renderTypingBar();
 }
 function markRead(id) {
@@ -2379,6 +2380,7 @@ function renderMessages() {
   if (!state.msgs.length) {
     box.innerHTML = `<div style="margin:auto;text-align:center;color:var(--muted);max-width:320px">
       <div style="font-size:42px">👋</div><p>Пока сообщений нет. Напиши первым!</p></div>`;
+    renderQuick();   /* 💡 и в пустом чате пересчитываем подсказки — иначе остались бы от прошлого */
     return;
   }
   let html = '', prev = null, prevDay = '';
